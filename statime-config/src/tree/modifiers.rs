@@ -156,6 +156,9 @@ impl<'de, T: Deserialize<'de>> Deserialize<'de> for InfiniteOr<T> {
         match content {
             Content::String(ref v) if v == "inf" => Ok(InfiniteOr::Infinite),
             Content::BorrowedString("inf") => Ok(InfiniteOr::Infinite),
+            // TOML also has a floating point infinity: `value = inf`.
+            Content::F32(v) if v == f32::INFINITY => Ok(InfiniteOr::Infinite),
+            Content::F64(v) if v == f64::INFINITY => Ok(InfiniteOr::Infinite),
             _ => Ok(InfiniteOr::Finite(T::deserialize(
                 content.into_deserializer(is_human_readable),
             )?)),
@@ -183,7 +186,7 @@ impl ConfigurableAtomic for InfiniteOr<f64> {}
 mod test {
     use serde::{Deserialize, Serialize};
 
-    use crate::InfiniteOr;
+    use crate::{ConfigurableDuration, InfiniteOr, NonNegative};
 
     #[test]
     fn test_infinite_or_finite() {
@@ -223,5 +226,48 @@ mod test {
 
         let serialized = toml::to_string(&parsed).unwrap();
         assert_eq!(serialized, "test = \"inf\"\n");
+    }
+
+    #[test]
+    fn test_infinite_or_float_inf() {
+        #[derive(Deserialize, Serialize)]
+        struct Test {
+            test: InfiniteOr<u8>,
+        }
+
+        for input in ["test = inf\n", "test = +inf\n"] {
+            let parsed: Test = toml::from_str(input).unwrap();
+            assert_eq!(parsed.test, InfiniteOr::Infinite, "{input}");
+        }
+    }
+
+    #[test]
+    fn test_infinite_or_float_inf_duration() {
+        // The actual configuration type used for jump thresholds.
+        #[derive(Deserialize)]
+        struct Test {
+            test: InfiniteOr<NonNegative<ConfigurableDuration>>,
+        }
+
+        for input in ["test = inf\n", "test = \"inf\"\n"] {
+            let parsed: Test = toml::from_str(input).unwrap();
+            assert_eq!(parsed.test, InfiniteOr::Infinite, "{input}");
+        }
+
+        let parsed: Test = toml::from_str("test = \"5s\"\n").unwrap();
+        assert!(matches!(parsed.test, InfiniteOr::Finite(_)));
+    }
+
+    #[test]
+    fn test_infinite_or_rejects_negative_inf_and_nan() {
+        #[derive(Deserialize)]
+        struct Test {
+            #[allow(dead_code)]
+            test: InfiniteOr<u8>,
+        }
+
+        for input in ["test = -inf\n", "test = nan\n", "test = \"-inf\"\n"] {
+            assert!(toml::from_str::<Test>(input).is_err(), "{input}");
+        }
     }
 }
