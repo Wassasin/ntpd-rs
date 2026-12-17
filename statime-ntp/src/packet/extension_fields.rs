@@ -423,16 +423,24 @@ impl<'a> ExtensionField<'a> {
         minimum_size: u16,
         version: ExtensionHeaderVersion,
     ) -> std::io::Result<()> {
+        // The length includes the header, so it cannot be smaller than it.
+        let Some(data_length) = length.checked_sub(Self::HEADER_LENGTH) else {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                "Padding extension field too short",
+            ));
+        };
+
         Self::encode_framing(
             &mut w,
             ExtensionFieldTypeId::Padding,
-            length - Self::HEADER_LENGTH,
+            data_length,
             minimum_size,
             version,
         )?;
 
-        Self::write_zeros(&mut w, length - Self::HEADER_LENGTH)?;
-        Self::encode_padding(w, length - Self::HEADER_LENGTH, minimum_size)?;
+        Self::write_zeros(&mut w, data_length)?;
+        Self::encode_padding(w, data_length, minimum_size)?;
 
         Ok(())
     }
@@ -972,6 +980,26 @@ mod tests {
         };
 
         assert_eq!(cookie_length, 16);
+    }
+
+    #[test]
+    fn test_padding_field_too_short() {
+        // The length includes the 4-byte header, so anything below that
+        // (or too large to encode) is an error, not a panic.
+        for length in [0, 1, 2, 3, usize::MAX] {
+            for version in [ExtensionHeaderVersion::V4, ExtensionHeaderVersion::V5] {
+                let mut w = vec![];
+                assert!(
+                    ExtensionField::encode_padding_field(&mut w, length, 4, version).is_err(),
+                    "length={length}"
+                );
+                assert!(w.is_empty(), "length={length}");
+            }
+        }
+
+        let mut w = vec![];
+        ExtensionField::encode_padding_field(&mut w, 4, 4, ExtensionHeaderVersion::V5).unwrap();
+        assert_eq!(w, &[0xF5, 0x01, 0, 4]);
     }
 
     #[test]

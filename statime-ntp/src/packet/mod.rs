@@ -514,12 +514,14 @@ impl<'a> NtpPacket<'a> {
             && let Some(desired_size) = desired_size
         {
             let written = (w.position() - start) as usize;
-            if desired_size > written {
-                ExtensionField::Padding(desired_size - written).serialize(
-                    w,
-                    4,
-                    ExtensionHeaderVersion::V5,
-                )?;
+            // A padding extension field needs at least 4 bytes for its
+            // header, and its wire length is a multiple of four. Round the
+            // padding down so the packet never exceeds the desired size:
+            // a desired size 1-3 bytes above the written size gets no
+            // padding field at all.
+            let padding = desired_size.saturating_sub(written) / 4 * 4;
+            if padding > 0 {
+                ExtensionField::Padding(padding).serialize(w, 4, ExtensionHeaderVersion::V5)?;
             }
         }
 
@@ -2446,6 +2448,29 @@ mod tests {
 
             assert_eq!(data.len(), 76.max(i * 4));
 
+            assert!(NtpPacket::deserialize(&data, &NoCipher).is_ok());
+        }
+    }
+
+    #[test]
+    fn padding_v5_desired_size_not_multiple_of_four() {
+        // Regression test: a desired size 1-3 bytes above the written size
+        // used to panic, because a padding extension field needs at least
+        // 4 bytes for its header. Padding is rounded down to a multiple of
+        // four, so the result never exceeds the desired size.
+        for desired_size in 0..=160 {
+            let packet = NtpPacket::poll_message_v5(PollInterval::from_log(4)).0;
+
+            let data = packet
+                .serialize_without_encryption_vec(Some(desired_size))
+                .unwrap();
+
+            let expected = if desired_size <= 76 {
+                76
+            } else {
+                76 + (desired_size - 76) / 4 * 4
+            };
+            assert_eq!(data.len(), expected, "desired_size={desired_size}");
             assert!(NtpPacket::deserialize(&data, &NoCipher).is_ok());
         }
     }
