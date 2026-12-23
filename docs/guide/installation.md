@@ -6,14 +6,14 @@ The recommended way of installing Statime is through an installer or package man
 
 ### Linux
 
-We recommend the packages from our [release page](https://github.com/trifectatechfoundation/statime/releases). The package takes care of putting the configuration in the right place and setting up the recommended users and permissions. The default configuration file is located at `/etc/statime/statime.toml`
+We recommend the packages from our [release page](https://github.com/trifectatechfoundation/statime/releases). The package takes care of putting the configuration in the right place and setting up the recommended users and permissions. The default configuration file is located at `/etc/statime/statime.toml`.
 
-On a Debian based Linux, the `.deb` package can be installed with
+On a Debian-based Linux, the `.deb` package can be installed with:
 ```console
 $ sudo apt install /path/to/deb/file.deb
 ```
 
-On a Red Hat based Linux, the `.rpm` package can be installed with
+On a Red Hat-based Linux, the `.rpm` package can be installed with:
 ```console
 $ sudo dnf install /path/to/rpm/file.rpm
 $ sudo systemctl start statime
@@ -30,17 +30,17 @@ There is no package or installer for macOS at the moment.
 ## Install From Source
 
 On platforms without an installer or package, building from source is an option.
-Statime is written in rust. We strongly recommend using [rustup] to install a
-rust toolchain, because the version provided by system package managers tends to
-be out of date. Be sure to use a recent version of the rust compiler. To build
-Statime run
+Statime is written in Rust. We strongly recommend using [rustup] to install a
+Rust toolchain, because the version provided by system package managers tends to
+be out of date. Be sure to use a recent version of the Rust compiler. To build
+Statime run:
 
 ```sh
 cargo build --release
 ```
 
-This produces a `statime` binary at `target/release/statime`, which is the main 
-daemon and CLI. Running it from the command line to test it should provide 
+This produces a `statime` binary at `target/release/statime`, which is the main
+daemon and CLI. Running it from the command line to test it should provide
 output like:
 
 ```
@@ -65,11 +65,11 @@ It is by far the easiest to have your operating system and standard tools take c
 - ensure that the daemon is started on startup
 - handling the Statime logs
 
-Below are configurations for Linux (using `SystemD`) and FreeBSD (using a .rc file).
+Below are configurations for Linux (using `systemd`) and FreeBSD (using a .rc file).
 
-#### Linux + SystemD
+#### Linux + systemd
 
-This is the SystemD configuration used by the Statime Linux installer.
+This is the systemd configuration used by the Statime Linux installer.
 
 ```ini
 [Unit]
@@ -96,11 +96,11 @@ AmbientCapabilities=CAP_SYS_TIME
 WantedBy=multi-user.target
 ```
 
-Note that this requires a `statime` user to be present on the system, which can be created with
+Note that this requires a `statime` user to be present on the system, which can be created with:
 ```sh
-sudo adduser --system --home /var/lib/statime/ --group statime
+sudo adduser --system --home /var/lib/statime --group statime
 ```
-or if your system doesn't have adduser
+or if your system doesn't have `adduser`:
 ```sh
 sudo useradd --home-dir /var/lib/statime --system --create-home --user-group statime
 ```
