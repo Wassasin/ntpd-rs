@@ -1,14 +1,14 @@
 # Getting started
 
-Statime is an implementation of the NTP protocol. It aims to synchronize your system's clock to time received from the internet. It can also, when [configured as server](server-setup.md), provide time to other machines on the network.
+Statime is an implementation of the NTP, NTS and CSPTP protocols. It aims to synchronize your system's clock to time received from the internet. It can also, when [configured as a server](server-setup.md), provide time to other machines on the network.
 
 ## Installation
 
-Installation instructions for your system can be found in the [installation guide](installation.md). For first time users, we strongly recommend using either your OS package repository packages, or the packages we provide. If you have installed statime from source, and you have installed files in different locations than the default, you may need to modify the instructions below.
+Installation instructions for your system can be found in the [installation guide](installation.md). For first-time users, we strongly recommend using either packages from your OS package repository, or the packages we provide. If you have installed Statime from source, and you have installed files in locations other than the default, you may need to modify the instructions below.
 
-## Checking the synchronization.
+## Checking the synchronization
 
-The default configuration for statime sets it up to synchronize with four servers chosen from [the NTP pool](https://www.ntppool.org). We can check its synchronization status using:
+The default configuration for Statime sets it up to synchronize with four servers chosen from [the NTP pool](https://www.ntppool.org). We can check its synchronization status using:
 ```sh
 statime status
 ```
@@ -16,33 +16,33 @@ statime status
 If everything is installed and working correctly this will display information looking like:
 ```
 Synchronization status:
-Dispersion: 0.000104s, Delay: 0.005740s
-Desired poll interval: 16s
-Stratum: 3
-
-Sources:
-ntpd-rs.pool.ntp.org:123/20.101.57.9:123 (1): -0.022944±0.000218(±0.004720)s
-    poll interval: 16s, missing polls: 0
-    root dispersion: 0.103531s, root delay:0.001434s
-ntpd-rs.pool.ntp.org:123/35.204.193.221:123 (2): +0.000564±0.000138(±0.007323)s
-    poll interval: 16s, missing polls: 0
-    root dispersion: 0.000000s, root delay:0.007538s
-ntpd-rs.pool.ntp.org:123/94.198.159.15:123 (3): +0.000140±0.000202(±0.005725)s
-    poll interval: 16s, missing polls: 0
-    root dispersion: 0.000015s, root delay:0.000015s
-ntpd-rs.pool.ntp.org:123/95.211.123.72:123 (4): +0.000052±0.000189(±0.005118)s
-    poll interval: 16s, missing polls: 0
-    root dispersion: 0.039536s, root delay:0.021667s
-
-Servers:
-
+Offset:         +1.229us±308.412us
+Delay:           5.007ms
+NTP Stratum:     2
 ```
 
-The first section gives some general information on the time synchronization. The dispersion is a measure for how precise it thinks the local time is, and the delay is a measure of how long the communication delay to the best (most precise) server is. Desired poll interval indicates how often it currently wants to know the time from downstream servers, and stratum indicates how many servers are between us and a reference source of time such as an atomic clock or GPS receiver. Stratum will always be at least 2 when configured as a client using only sources from across the internet.
+The status command gives some general information on the time synchronization. The offset is the estimated difference between the local clock and the time sources, followed by the uncertainty of that estimate. The delay is a measure of the communication delay to the most precise time source. NTP Stratum can be explained to be the number of hops between us and a reference source of time such as an atomic clock or GPS receiver. Statime's stratum will always be at least 2 when configured as a client using only sources from across the internet.
 
-Next, we get information on each of the time sources, showing the measured offset and the uncertainty on that, as well as (between brackets) the delay to the server. We also show the poll interval used for that particular source. This can be different from the desired poll interval if a server requests us to do fewer queries. Finally, missing polls gives an indication of how many times we have tried to poll the server since last getting a time measurement for it.
+We can check the status of all the configured time sources using:
+```sh
+statime source list
+```
 
-The final section is empty, but if we were running a server, it would show statistics on how often the server is used.
+This should look like:
+```
+Sources:                                                        age of
+                                                             last mea-     poll
+used id    name                            offset      delay  surement interval
+===============================================================================
+     1     ntpd-rs.pool.ntp.org:123 (NTP pool 4/4)
+ X   1/0   109.190.177.203:123           +2.314ms    5.022ms    49.5m     1.2h 
+ X   1/1   45.138.55.60:123              +0.612ms    7.903ms    40.8m     1.2h 
+ X   1/2   217.154.21.219:123            +2.096ms    5.327ms    40.3m     1.2h 
+ X   1/3   82.67.232.20:123              +2.974ms    6.011ms    47.3m     1.2h 
+-------------------------------------------------------------------------------
+```
+
+This command lists each of the time sources, showing whether it is currently in use, the assigned ID (for a source from a pool, prefixed with the pool's ID), the name of the time source, the measured offset, and the delay to the server. The age of the last measurement indicates how long ago the time source was used to measure the time. Finally we show the poll interval used for that particular source. The poll interval is chosen within the configured range, but a server can exceed that range by requesting us to do fewer queries.
 
 ## Configuring a custom time source
 
@@ -54,37 +54,33 @@ address = "ntp.time.nl"
 count = 2
 ```
 
-After restarting the daemon (using `sudo systemctl restart statime` if you are using Linux) and waiting a bit for it to synchronize, the status now looks like
+After restarting the daemon (using `sudo systemctl restart statime` if you are using Linux) and waiting a bit for it to synchronize, the status now looks like:
 ```
 Synchronization status:
-Dispersion: 0.000123s, Delay: 0.005496s
-Desired poll interval: 16s
-Stratum: 2
-
-Sources:
-ntp.time.nl:123/94.198.159.10:123 (1): +0.000380±0.000249(±0.005496)s
-    poll interval: 16s, missing polls: 0
-    root dispersion: 0.000122s, root delay:0.000000s
-ntp.time.nl:123/94.198.159.14:123 (2): -0.000046±0.000154(±0.005520)s
-    poll interval: 16s, missing polls: 0
-    root dispersion: 0.000122s, root delay:0.000000s
-ntpd-rs.pool.ntp.org:123/84.245.9.254:123 (3): -0.000288±0.000698(±0.008572)s
-    poll interval: 16s, missing polls: 0
-    root dispersion: 0.000305s, root delay:0.006226s
-ntpd-rs.pool.ntp.org:123/83.98.155.30:123 (4): +0.000000±0.000163(±0.005186)s
-    poll interval: 16s, missing polls: 0
-    root dispersion: 0.005020s, root delay:0.004898s
-ntpd-rs.pool.ntp.org:123/162.159.200.123:123 (5): -0.000380±0.000140(±0.004535)s
-    poll interval: 16s, missing polls: 0
-    root dispersion: 0.000259s, root delay:0.003662s
-ntpd-rs.pool.ntp.org:123/5.255.99.180:123 (6): +0.000193±0.000203(±0.005414)s
-    poll interval: 16s, missing polls: 0
-    root dispersion: 0.008499s, root delay:0.005661s
-
-Servers:
-
+Offset:         +132.166us±2.938ms
+Delay:           6.730ms
+NTP Stratum:     2
 ```
-where we see the two servers from `time.nl` added to the list of sources.
+
+And the source list now looks like:
+```
+Sources:                                                        age of
+                                                             last mea-     poll
+used id    name                            offset      delay  surement interval
+===============================================================================
+     1     ntpd-rs.pool.ntp.org:123 (NTP pool 4/4)
+     1/2   51.68.232.126:123           -432.190us    2.610ms    35.3s     1.1m 
+ X   1/3   51.91.67.70:123               -1.071ms    2.597ms    34.9s     1.1m 
+ X   1/4   91.206.229.239:123          +220.946us    0.667ms    34.9s     1.1m 
+     1/5   37.60.226.187:123             -6.165ms   10.733ms    36.5s     1.1m 
+-------------------------------------------------------------------------------
+     2     ntp.time.nl:123 (NTP pool 2/2)
+ X   2/0   94.198.159.10:123             -3.374ms    7.709ms    35.3s     1.1m 
+ X   2/1   94.198.159.14:123             -2.225ms    7.495ms    34.0s     1.1m 
+-------------------------------------------------------------------------------
+```
+
+We now see the two servers from `time.nl` added to the list of sources.
 
 ## Where to go from here
 
