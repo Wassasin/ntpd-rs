@@ -105,7 +105,7 @@ or if your system doesn't have adduser
 sudo useradd --home-dir /var/lib/statime --system --create-home --user-group statime
 ```
 
-This user must have access to the configuration folder:
+This user must have access to the configuration file:
 ```sh
 sudo chown statime:statime /etc/statime/statime.toml
 sudo chmod 0644 /etc/statime/statime.toml
