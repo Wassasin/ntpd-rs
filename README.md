@@ -42,29 +42,33 @@ You should now be able to check the synchronization status with
 ```console
 $ statime status
 Synchronization status:
-Dispersion: 0.000299s, Delay: 0.007637s
-Desired poll interval: 16s
-Stratum: 4
-
-Sources:
-ntpd-rs.pool.ntp.org:123/77.171.247.180:123 (1): +0.000024±0.000137(±0.016886)s
-    poll interval: 16s, missing polls: 0
-    root dispersion: 0.005905s, root delay:0.016190s
-ntpd-rs.pool.ntp.org:123/45.137.101.154:123 (2): +0.000022±0.000081(±0.007414)s
-    poll interval: 16s, missing polls: 0
-    root dispersion: 0.004517s, root delay:0.005051s
-ntpd-rs.pool.ntp.org:123/178.215.228.24:123 (3): +0.000117±0.000091(±0.009162)s
-    poll interval: 16s, missing polls: 0
-    root dispersion: 0.000549s, root delay:0.004318s
-ntpd-rs.pool.ntp.org:123/162.159.200.123:123 (4): +0.000111±0.000076(±0.004066)s
-    poll interval: 16s, missing polls: 0
-    root dispersion: 0.000351s, root delay:0.003571s
-
-Servers:
+Offset:         +1.229us±308.412us
+Delay:           5.007ms
+NTP Stratum:     2
 ```
-The top part shows the overall quality of the time synchronization, and the time 
-sources section shows which servers are used as well as offsets and 
-uncertainties of those individual servers.
+This shows the overall quality of the time synchronization.
+
+You can check the status of all the configured time sources using
+
+```console
+$ sudo systemctl source list
+```
+
+This should look like:
+```
+Sources:                                                        age of
+                                                             last mea-     poll
+used id    name                            offset      delay  surement interval
+===============================================================================
+     1     ntpd-rs.pool.ntp.org:123 (NTP pool 4/4)
+ X   1/0   109.190.177.203:123           +2.314ms    5.022ms    49.5m     1.2h 
+ X   1/1   45.138.55.60:123              +0.612ms    7.903ms    40.8m     1.2h 
+ X   1/2   217.154.21.219:123            +2.096ms    5.327ms    40.3m     1.2h 
+ X   1/3   82.67.232.20:123              +2.974ms    6.011ms    47.3m     1.2h 
+-------------------------------------------------------------------------------
+```
+
+This shows which servers are used as well as offsets of those individual servers.
 
 For more details on how to install and use Statime, see our [documentation website].
 
