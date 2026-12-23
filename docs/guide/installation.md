@@ -16,7 +16,6 @@ $ sudo apt install /path/to/deb/file.deb
 On a Red Hat-based Linux, the `.rpm` package can be installed with:
 ```console
 $ sudo dnf install /path/to/rpm/file.rpm
-$ sudo systemctl start statime
 ```
 
 ### FreeBSD
