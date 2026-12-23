@@ -44,17 +44,10 @@ daemon and CLI. Running it from the command line to test it should provide
 output like:
 
 ```
-> sudo target/release/statime run -c pkg/common/statime.toml.default
-2023-09-04T12:01:44.055104Z  WARN ntpd::daemon::observer: Abnormal termination of the state observer: Could not create observe socket at "/run/statime/observe" because its parent directory does not exist
-2023-09-04T12:01:44.055183Z  WARN ntpd::daemon::observer: The state observer will not be available
-2023-09-04T12:01:44.071353Z  INFO ntpd::daemon::system: new source source_id=SourceId(1) addr=185.172.91.110:123 spawner=SpawnerId(1)
-2023-09-04T12:01:44.071735Z  INFO ntpd::daemon::system: new source source_id=SourceId(2) addr=162.159.200.1:123 spawner=SpawnerId(1)
-2023-09-04T12:01:44.071944Z  INFO ntpd::daemon::system: new source source_id=SourceId(3) addr=45.138.55.62:123 spawner=SpawnerId(1)
-2023-09-04T12:01:44.072150Z  INFO ntpd::daemon::system: new source source_id=SourceId(4) addr=213.154.236.182:123 spawner=SpawnerId(1)
-2023-09-04T12:01:44.084626Z  INFO ntp_proto::algorithm::kalman: No consensus cluster found
-2023-09-04T12:01:44.085422Z  INFO ntp_proto::algorithm::kalman: No consensus cluster found
-2023-09-04T12:01:44.086879Z  INFO ntp_proto::algorithm::kalman: Offset: 2.3686082232975885+-72.6249392570874ms, frequency: 0+-5773502.691896258ppm
-2023-09-04T12:01:44.087846Z  INFO ntp_proto::algorithm::kalman: Offset: 2.7204471636925773+-61.339759726948046ms, frequency: 0+-5000000.000000001ppm
+> sudo target/release/statime run -c docs/examples/conf/statime.toml.default
+2026-12-23T10:41:12.997421Z  INFO statime::daemon::config: using config file path="docs/examples/conf/statime.toml.default"
+2026-12-23T10:41:12.998307Z  WARN Observer{path=Some("/var/run/statime/observe")}: statime::daemon::observer: Abnormal termination of the state observer: Could not create observe socket at /var/run/statime/observe because its parent directory does not exist
+2026-12-23T10:41:12.999116Z  WARN Observer{path=Some("/var/run/statime/observe")}: statime::daemon::observer: The state observer will not be available
 ```
 
 To use this binary as your system NTP daemon, you must also:
