@@ -82,7 +82,7 @@ Conflicts=systemd-timesyncd.service ntp.service chrony.service
 [Service]
 Type=notify
 Restart=no
-ExecStart=/usr/local/bin/statime
+ExecStart=/usr/bin/statime run
 Environment="RUST_LOG=info"
 RuntimeDirectory=statime
 User=statime
@@ -108,7 +108,7 @@ sudo useradd --home-dir /var/lib/statime --system --create-home --user-group sta
 This user must have access to the configuration folder:
 ```sh
 sudo chown statime:statime /etc/statime/statime.toml
-sudo chmod 0644 /etc/nstatime/statime.toml
+sudo chmod 0644 /etc/statime/statime.toml
 ```
 
 #### FreeBSD
