@@ -83,8 +83,8 @@ Furthermore, the Statime daemon can be configured to expose two sockets:
 
 - The observe socket is read-only and exposes some of the source and clock
   algorithm state.
-- The configuration socket accepts commands and allows changing of some of the
+- The control socket accepts commands and allows changing of some of the
   configuration settings.
 
 When enabled, these sockets are by default exposed with quite generous
-permissions (`0o666` for observation and `0o660` for configuration). For a hardened setup, it may be desirable to further restrict access to these sockets, or to leave them disabled. The configuration allows stricter permissions for these sockets to be configured through the `observation-permissions` and `configure-permissions` options.
+permissions (`0o666` for observation and `0o660` for control). For a hardened setup, it may be desirable to further restrict access to these sockets, or to leave them disabled. The configuration allows stricter permissions for these sockets to be configured through the `observation-permissions` and `control-permissions` options.
