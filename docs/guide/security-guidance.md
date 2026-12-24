@@ -17,6 +17,14 @@ On the other hand, a lack of synchronization can cause issues in a distributed s
 
 Since there is no universally best solution to this tradeoff, you as the end user will have to consider which of these factors weighs more heavily, and adjust your configuration accordingly.
 
+## Network Time Security
+Anyone in the network path can send malicious NTP packets. You can configure compatible time sources to always use [Network Time Security (NTS)](./nts.md) if you want to prevent this kind of attack.
+
+NTS does not protect against:
+
+- an actor in the network path dropping packets with the aim to reduce availability or delaying packets with the intent to missteer.
+- malicious remote servers that you trust and reach over NTS, but send incorrect measurements with the intent to missteer.
+
 ## Limiting incorrect steering
 
 Statime can query multiple remote time servers for the current time. This allows it to detect and discard outliers that provide an incorrect time. The synchronization algorithm always requires a strict majority of the reachable servers (those that it is able to actively communicate with) to agree on the current time before making adjustments to the clock. Furthermore, to prevent an attacker to just reduce the available servers to only its own through denial of service attacks, the minimum number of agreeing servers can also be configured through `minimum-agreeing-sources`.
