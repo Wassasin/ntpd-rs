@@ -42,7 +42,7 @@ For each of these limits you can also configure a warning using `single-jump-war
 
 When aborting due to the above thresholds, a log message along the lines of the one below is shown:
 ```
-2024-11-28T12:40:32.821717Z  ERROR ntp_proto::algorithm::kalman: Unusually large clock step suggested, please manually verify system clock and reference clock state and restart if appropriate.
+2026-12-24T15:13:47.241584Z ERROR statime_algo: Total amount jumped on clock ClockId(0) too big: 1.0955429173966582h, aborting.
 ```
 
 If the clock is significantly wrong, the force-sync command in [statime](../man/statime.8.md) can be used to manually correct the systemclock back to a reasonable starting point.
