@@ -23,20 +23,22 @@ Statime can query multiple remote time servers for the current time. This allows
 
 In its operation, Statime influences the clock in two ways:
 
-* **frequency adjustment:** ntdp-rs can adjust the clock frequency to compensate for hardware inaccuracies and to slowly correct small offsets to the system clock. This process can change the clock by in the worst case at most $1000$ microseconds every second, meaning that any incorrect steering of frequency will need at least 1000 days to reach an offset of 1 day.
-* **step adjustment** the second method of steering is stepping the clock. This allows for compensation of larger errors, but also provides more opportunity to an attacker for introducing large errors to the system clock.
+* **frequency adjustment:** Statime can adjust the clock frequency to compensate for hardware inaccuracies and to slowly correct small offsets to the system clock. This process can change the clock by in the worst case at most $1000$ microseconds every second, meaning that any incorrect steering of frequency will need at least 1000 days to reach an offset of 1 day.
+* **step adjustment** the second method of steering is jumping (stepping) the clock. This allows for compensation of larger errors, but also provides more opportunity to an attacker for introducing large errors to the system clock.
 
-Frequency adjustments are essentially impossible to exploit by an attacker. The threat lies in big step adjustments. To prevent incorrect step adjustments, Statime allows the configuration of step limits. When these limits are exceeded, the daemon assumes that an unrecoverable problem has occurred and aborts. That means no synchronization will occur and the system's time will drift.
+Frequency adjustments are essentially impossible to exploit by an attacker. The threat lies in big jump adjustments. To prevent incorrect jump adjustments, Statime allows the configuration of jump limits. When these limits are exceeded, the daemon assumes that an unrecoverable problem has occurred and aborts. That means no synchronization will occur and the system's time will drift.
 
-The step limits come in three variants:
+The jump limits come in three variants:
 
-- `single-step-panic-threshold` sets limits on any individual step during operations. Use of this can limit the maximum change to the clock induced in one operation.
-- `startup-step-panic-threshold` is applied instead of the `single-step-panic-threshold` during the first clock correction after startup. Its main use is to allow systems with a poor or no real time clock to still properly synchronize their time on startup, even when a very strict `single-step-panic-threshold` is in place.
-- `accumulated-step-panic-threshold` limits the maximum adjustment made through all clock steps combined over the time the daemon is running. It can be used to provide protection against circumvention of the step panic threshold through repeated steps just below the `single-step-panic-threshold`.
+- `single-jump-abort-threshold` sets limits on any individual jump during operations. Use of this can limit the maximum change to the clock induced in one operation.
+- `startup-jump-abort-threshold` is applied instead of the `single-jump-abort-threshold` during the first clock correction after startup. Its main use is to allow systems with a poor or no real time clock to still properly synchronize their time on startup, even when a very strict `single-jump-abort-threshold` is in place.
+- `accumulated-jump-abort-threshold` limits the maximum adjustment made through all clock jumps after startup combined over the time the daemon is running. It can be used to provide protection against circumvention of the single jump limit through repeated jumps just below the `single-jump-abort-threshold`.
 
 What values to choose for these thresholds depends on what the expected maximum offset of the system clock will be during normal operations and startup.
 
 Again, note that the thresholds are enforced through Statime aborting when they are exceeded. Hence, strict values for these will limit the daemons ability to automatically adjust to sudden changes to the clock, potentially decreasing availability of the time synchronization.
+
+For each of these limits you can also configure a warning using `single-jump-warning-threshold`, `startup-jump-warning-threshold` and `accumulated-jump-warning-threshold`.
 
 When aborting due to the above thresholds, a log message along the lines of the one below is shown:
 ```
@@ -47,7 +49,7 @@ If the clock is significantly wrong, the force-sync command in [statime](../man/
 
 ### The risks of rebooting Statime
 
-Because the `startup-step-panic-threshold` is typically higher than the `single-step-panic-threshold`, rebooting Statime makes bigger step adjustments possible. Furthermore, rebooting clears the total accumulated step, and repeated reboots can allow an attacker to bypass the protections offered by `accumulated-step-panic-threshold`.
+Because the `startup-jump-abort-threshold` is typically higher than the `single-jump-abort-threshold`, rebooting Statime makes bigger jump adjustments possible. Furthermore, rebooting clears the total accumulated jump, and repeated reboots can allow an attacker to bypass the protections offered by `accumulated-jump-abort-threshold`.
 
 For these reasons we recommend to not automatically restart Statime. Rather, an administrator should check on a stopped Statime process to determine whether a restart is benign at the current point in time or if it could worsen an ongoing attack. In the latter case, the attack must first be mitigated before allowing the Statime daemon to restart.
 
