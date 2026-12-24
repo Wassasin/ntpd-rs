@@ -61,15 +61,65 @@ For servers being completely unavailable, this is the difference between the num
 
 The downside of a large number of upstream time servers is that an attacker aimed at missteering your local clock is provided with more avenues to do so, because they will need to compromise a smaller fraction of upstream servers to gain clock control. The attacker can then ensure synchronization with that subset through denial of service attacks on the other upstream servers.
 
-If insufficient servers are available for synchronizing the time, or if they don't agree on the current time, this will be logged in a manner similar to
+If insufficient servers are available for synchronizing the time, the clock is not being synchronized.
+This can happen at times, especially during bootup. If synchronization is lost after bootup, what you see depends on the cause.
+
+### Unreachable sources
+If sources become unreachable, they time out and are no longer marked as used.
+This takes around 10 minutes with a poll interval of 64s.
+The offset is set to +0.000ns, and the delay and age of last measurement are reset:
+
 ```
-2024-11-28T12:40:32.821717Z  INFO ntp_proto::algorithm::kalman: No consensus on current time
+Sources:                                                        age of
+                                                             last mea-     poll
+used id    name                            offset      delay  surement interval
+===============================================================================
+     1     ntpd-rs.pool.ntp.org:123 (NTP pool 4/4)
+     1/12  87.238.174.133:123            +0.000ns                         1.1m 
+     1/13  82.192.71.220:123             +0.000ns                         1.1m 
+     1/14  172.233.59.169:123            +0.000ns                         1.1m 
+     1/15  209.250.249.159:123           +0.000ns                         1.1m 
+-------------------------------------------------------------------------------
 ```
-Note that this can happen at times, especially during bootup. However, prolonged periods (more than 15 minutes) of seeing this message, without any sign of synchronization in the form of a log line similar to
+
+As a consequence, `statime status` will show an NTP stratum of `16`:
+
 ```
-Sep 05 13:57:38 magnesium statime-daemon[1593]: 2024-09-05T11:57:38.128571Z  INFO ntp_proto::algorithm::kalman: Offset: -84.4077443282968+-94.97527051033717ms, frequency: 0+-10000000ppm
+Synchronization status:
+Offset:		+267.104us±7.318ms
+Delay:		 8.543ms
+NTP Stratum:	 16
 ```
-means that the client is not steering the clock and may indicate a problem with the configured time sources.
+
+### Disagreeing sources
+If sources are reachable but disagree, they do not time out, and stay marked as used.
+This scenario can be detected by their diverging offsets in `statime source list`:
+
+```
+Sources:                                                        age of
+                                                             last mea-     poll
+used id    name                            offset      delay  surement interval
+===============================================================================
+     1     fake-pool.example.com:123 (NTP pool 4/4)
+ X   1/0   192.0.2.10:123                -0.913ms    9.569ms    18.0s     1.1m 
+ X   1/1   192.0.2.20:123               +26.413h     7.844ms    18.9s     1.1m 
+ X   1/2   192.0.2.30:123                +1.721ms    7.633ms    42.3s     1.1m 
+ X   1/3   192.0.2.40:123               +26.413h     7.775ms    17.9s     1.1m 
+-------------------------------------------------------------------------------
+```
+
+As a consequence the uncertainty in `statime status` will also drift to higher levels:
+
+```
+Synchronization status:
+Offset:		+1.284ms±48.217ms
+Delay:		 8.543ms
+NTP Stratum:	 3
+```
+
+Note that the uncertainty only shows an estimate of how far the local clock has drifted.
+As no measurements are being used, this uncertainty will slowly keep growing over time.
+In this case ±48.217ms reflects roughly a day of clock drift.
 
 ## Configuration, logs and observability
 
